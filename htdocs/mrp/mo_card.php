@@ -36,6 +36,7 @@ require_once DOL_DOCUMENT_ROOT.'/mrp/class/mo.class.php';
 require_once DOL_DOCUMENT_ROOT.'/mrp/lib/mrp_mo.lib.php';
 require_once DOL_DOCUMENT_ROOT.'/bom/class/bom.class.php';
 require_once DOL_DOCUMENT_ROOT.'/bom/lib/bom.lib.php';
+require_once DOL_DOCUMENT_ROOT.'/core/class/extrafields.class.php';
 
 if (isModEnabled('workstation')) {
 	require_once DOL_DOCUMENT_ROOT.'/workstation/class/workstation.class.php';
@@ -100,6 +101,17 @@ include DOL_DOCUMENT_ROOT.'/core/actions_fetchobject.inc.php'; // Must be 'inclu
 if (GETPOSTINT('fk_bom') > 0) {
 	$objectbom->fetch(GETPOSTINT('fk_bom'));
 
+	$ObjMrpProduction = new MoLine($db);
+
+	$e = new ExtraFields($object->db);
+	$element_extrafields = $e->fetch_name_optionals_label($object->table_element);
+
+	foreach ($objectbom->array_options as $options_key => $value) {
+		if (array_key_exists(str_replace('options_', '', $options_key), $element_extrafields)) {
+			$object->array_options[$options_key] = $value;
+		}
+	}
+
 	if ($action != 'add') {
 		// We force calling parameters if we are not in the submit of creation of MO
 		$_POST['fk_product'] = $objectbom->fk_product;
@@ -129,6 +141,7 @@ $upload_dir = $conf->mrp->multidir_output[isset($object->entity) ? $object->enti
  */
 
 $parameters = array();
+
 $reshook = $hookmanager->executeHooks('doActions', $parameters, $object, $action); // Note that $action and $object may have been modified by some hooks
 if ($reshook < 0) {
 	setEventMessages($hookmanager->error, $hookmanager->errors, 'errors');
@@ -458,6 +471,7 @@ if ($action == 'create') {
 			$moLine->fk_bom_child = $objectbom->lines[$key]->fk_bom_child;
 
 			$arrayOfMoLines[] = $moLine;
+
 		}
 		$object->lines = $arrayOfMoLines;
 		$object->mrptype = $objectbom->bomtype;

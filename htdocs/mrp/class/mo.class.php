@@ -752,6 +752,7 @@ class Mo extends CommonObject
 				include_once DOL_DOCUMENT_ROOT.'/bom/class/bom.class.php';
 				$bom = new BOM($this->db);
 				$bom->fetch($this->fk_bom);
+
 				if ($bom->bomtype == 1) {
 					$role = 'toproduce';
 					$moline->role = 'toconsume';
@@ -780,6 +781,7 @@ class Mo extends CommonObject
 					// Lines to consume
 					if (!$error) {
 						foreach ($bom->lines as $line) {
+							$line->fetch_optionals();
 							$moline = new MoLine($this->db);
 
 							$moline->fk_mo = $this->id;
@@ -808,7 +810,15 @@ class Mo extends CommonObject
 									$moline->fk_default_workstation = $line->fk_default_workstation;
 								}
 
+								// get extrafields from bom line
+								if (!empty($line->array_options) && is_array($line->array_options)) {
+									foreach ($line->array_options as $options_key => $value) {
+										$moline->array_options[$options_key] = $value;
+									}
+								}
+
 								$resultline = $moline->create($user, 0); // Never use triggers here
+
 								if ($resultline <= 0) {
 									$error++;
 									$this->error = $moline->error;
